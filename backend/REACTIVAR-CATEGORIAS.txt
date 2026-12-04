@@ -1,0 +1,25 @@
+AGREGAR REACTIVACIÓN DE CATEGORÍAS EN backend/src/app.js
+
+Inserta esta ruta junto a las rutas PATCH de categorías, antes de la sección de productos:
+
+app.patch("/api/v1/categories/:id/reactivate", asyncRoute(async (req, res) => {
+  const { rows } = await pool.query(
+    `UPDATE categories
+     SET is_active = TRUE, updated_at = NOW()
+     WHERE id = $1 AND is_active = FALSE
+     RETURNING *`,
+    [req.params.id]
+  );
+
+  if (!rows[0]) {
+    throw httpError(404, "Categoría inactiva no encontrada.");
+  }
+
+  res.json(rows[0]);
+}));
+
+IMPORTANTE:
+- Este bloque presupone que tu app.js ya define asyncRoute, pool y httpError, como en el backend que revisamos.
+- Si tu tabla categories no tiene updated_at, elimina ", updated_at = NOW()" de la consulta.
+- No cambies la migración ni borres el volumen de PostgreSQL.
+- La reactivación de una categoría NO reactiva automáticamente los productos que estén inactivos.
